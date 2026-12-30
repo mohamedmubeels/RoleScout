@@ -1,0 +1,2 @@
+{"manifest_version":3,"name":"RoleScout Form Helper","version":"2.0.0","description":"Fill approved contact fields and resume; submit only after explicit review.","permissions":["activeTab","scripting"],"action":{"default_popup":"popup.html"}}
+
