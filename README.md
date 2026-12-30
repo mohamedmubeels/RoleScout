@@ -1,24 +1,78 @@
-# RoleScout
+# RoleScout Desktop
 
-Search employer boards, rank positions against a resume and track applications on one computer. Node.js 22+ runs the app with no package installation. Use npm start or double-click Start_RoleScout.cmd and visit http://127.0.0.1:8790.
+**A local Windows application for finding internships and jobs, checking eligibility and preparing applications.** It combines 179 configured public employer boards and 20 links for manual research with a review queue, tailored PDFs and an application tracker.
 
-1. Select Upload resume. Import TXT, DOCX or a text-based PDF. Check extracted text, remove repeated contact and education details from project entries, add any missing skills, then verify and save. The original document stays off disk in the app. Saved profile fields are stored in local data.json. Avoid shared computers and keep backups private.
-2. Choose a role type and compensation, then Run scan now. All internships includes research internships. Unknown pay is separate. All includes unspecified arrangements. Fee signals and expired dates remain flagged. Use comma-separated keywords or locations for alternatives. Apply filters searches the local cache without making new requests.
-3. Review source evidence before sending information. An employer board ID is a lead. Confirm the real employer, compensation, application fees and eligibility. Approve an individual listing to prepare contact fields and a generated PDF. Inspect the PDF and the destination before use. The optional Chrome helper requires loading the chrome-extension folder. Submission requires explicit review. Gmail opens a compose page and receipts are entered manually.
-4. The local scheduler runs at 8 AM India time while the server is running. The daily progress target is 100 logged receipts. A separate ChatGPT task cannot read these filters.
+Search for internships, research internships, full-time, part-time and contract work. Separate paid, unpaid and unknown compensation. The default rules run locally without an API key. A live scan requires internet access. Use the optional local Ollama integration only if you already have it configured.
 
-The source directory includes 177 configured boards across Lever, Ashby and Greenhouse plus 20 manual links. Scans cache different types of jobs so switching filters can reuse results. Public APIs need network access. Use Activity log for source failures. Import JSON accepts an array of objects with company, title, url, description, location, employment and optional deadline (YYYY-MM-DD).
+## Start on Windows x64
 
-PDF extraction uses pdftotext on PATH when available. The built-in fallback reads basic PDF text commands. Image scans, protected files and complex encodings may require TXT export. Resume parsing is heuristic. Generated PDF layout uses basic Latin characters. The optional local model uses an existing Ollama service.
+1. Extract the **entire** portable ZIP to a folder you control. Keep the runtime and application files together. Double-click **RoleScout.exe**. The portable build includes Node.js and its license. The executable is unsigned.
+2. The tray icon opens a dedicated Chrome window, with Edge or your default browser as fallback. The address is [127.0.0.1:8790](http://127.0.0.1:8790/). Double-click the tray icon to reopen it. Right-click for the data folder, extension folder or **Exit RoleScout**.
+3. Open **Master profile** and upload a text-based PDF, DOCX or TXT up to 4 MB. Check the extracted contact details, skills, graduation year and projects. Save the verified profile only after checking it. You can search without a profile.
+4. Choose role type, compensation, location and keywords. Use commas for alternatives, such as `India, Bengaluru, Remote` and `Python, backend, machine learning`. **Run scan now** fetches public listings. **Apply filters** reuses saved listings.
+5. Open **Opportunities**. Review the direct employer link, eligibility, dates, work location, hours, compensation and fees. Record your evidence and approve a role to prepare a PDF, email draft or Chrome packet.
+6. Record a submission only with reliable evidence. The daily target is 100 distinct confirmations in India time. An application click is insufficient evidence. The activity log and source status explain gaps.
 
-## Chrome batch runner (experimental, version 2.1)
+### Build from GitHub
 
-Load or reload chrome-extension through chrome://extensions in developer mode. The helper requests storage, loopback and jobs.lever.co access. Keep the dashboard open at http://127.0.0.1:8790/ and run a fresh scan. Verify and approve the roles you want. Open the extension, choose Open Lever batch runner, load roles, select jobs and confirm the batch once. The runner opens jobs sequentially and uses your current verified profile. Only authorize sites where automated submission is permitted. The stop control cannot recall an application already sent.
+The GitHub source archive contains the source and build tools. On Windows x64 with Node.js 22+ installed in the standard Program Files location and the Windows .NET Framework 4.x compiler:
 
-Only approved Lever feed jobs checked within 24 hours with standard URLs and simple POST forms are supported. Questions, unexpected fields, consent controls, challenges and redirects can prevent submission. The local limit is 100 reservations per IST day per Chrome profile, also restricted by remaining dashboard progress. Keep one profile and one batch. Clearing extension storage removes retry protection. A reservation may consume a slot without sending. Unrecognized outcomes stay locked. Verify them with the employer and log receipts manually. Recognized /apply/thanks pages with success text generate a dashboard record based on the URL, not a unique employer-issued receipt. No unattended daily submission is enabled.
+```powershell
+git clone https://github.com/mohamedmubeels/RoleScout.git
+Set-Location RoleScout
+npm test
+.\Build_Windows.cmd
+.\RoleScout.exe
+```
 
-## Development
+Alternatively, double-click **Start_RoleScout.cmd** to compile and start. If compilation is unavailable the script can start the browser version using Node on PATH. For other platforms run `npm start` and open the loopback URL. There is no npm install step.
 
-Run npm test for the offline suite. It uses synthetic data, a temporary HTTP server and simulated form elements. Run node chrome-test.mjs separately on Windows for a local Chrome fixture. Live ATS, Gmail and employer submissions require separate validation.
+Build the portable ZIP with `node package-windows.mjs`. This copies an explicit file list and the installed Windows x64 Node binary, downloads the license for that exact Node version from nodejs/node, runs the packaged self-test and writes `dist/RoleScout-Windows-x64.zip`. Windows tar.exe is required. Build from a clean checkout. Do not distribute an entire working directory.
 
-To publish a fresh copy from an extracted archive, run Publish_GitHub.cmd with Git and GitHub CLI installed. Confirm the account in gh auth status before proceeding. The script creates a new private RoleScout repository and does not force-push.
+## Workflows
+
+| Workflow | What happens | What to check |
+| --- | --- | --- |
+| Morning scan | Enabling the switch starts a scan and schedules local checks from 08:00 IST | Leave the app running. A sleeping laptop checks after waking. No catch-up for previous days. |
+| Matching | Title, employment, location, body and resume keywords drive filters and ranking | Remote work may have country restrictions. Pay language does not prove a guaranteed stipend. |
+| Application prep | Matching projects move up in the PDF. Gmail opens a compose window | Inspect the generated file, attach it to email yourself and verify the recipient. |
+| Tracking | Review, Approved, Applied, Interview, Offer and Rejected are separate states | Confirm employer receipts independently. An offer is never accepted by the app. |
+| Sheets | **Download tracker CSV** exports the local jobs. **Set sheet link** remembers a shortcut in this browser | Import the CSV into a new Sheets tab. This desktop app does not have Google account write access. |
+| Backup | Activity log → Export backup downloads local state | It contains profile and application details. Keep it private. |
+
+To launch quietly when you log on, choose **Start at sign-in** from the tray menu. It is off by default. This writes a RoleScout entry under your Windows account's Run key. Uncheck it before moving or deleting the folder. The discovery switch is independent of sign-in startup.
+
+The dashboard and any separately scheduled ChatGPT search use separate storage. The ChatGPT task can update its configured Google Sheet only when it has access. A browser shortcut alone does not grant that access.
+
+### Local files and upgrades
+
+The desktop build stores data at `%LOCALAPPDATA%\RoleScout\data.json`. Data is readable by your Windows account. It is not encrypted by the app. The Node-only version uses `data.json` next to the server, or a path set in `ROLESCOUT_STORE`. Do not run both on the same port. Close the app before moving or restoring a backup. To migrate an earlier workspace, copy its backup to the desktop data path with both servers stopped. Preserve a copy of any existing file first.
+
+**Import jobs** accepts a JSON array (at most 2,000 per request, under one million characters). Imported items start in Review. A shared careers page may carry multiple role titles. Reimporting a matching title and employer skips the duplicate. Distinct records sharing a URL still require independent receipt checks.
+
+```json
+[{"company":"Example","title":"Software Intern","url":"https://example.org/jobs/42","location":"Remote","description":"Replace this example with the actual listing text."}]
+```
+
+## Chrome helper (optional)
+
+Load the extracted `chrome-extension` folder in Chrome's extension manager using **Developer mode → Load unpacked**. Reload after upgrading. Review permissions first. The extension requests active-tab scripting, local storage, loopback and jobs.lever.co access.
+
+- **Individual forms.** Paste the approved packet on the matching job page. Fill, inspect fields and review the attachment before confirming. The helper is limited to common contact inputs and a resume. It does not answer legal or eligibility questions.
+- **Lever batch (experimental).** Keep the dashboard open on 127.0.0.1:8790. Open the extension's batch runner. Select verified, approved Lever feed jobs checked in the last 24 hours, then confirm the selection. Only use this where automation is allowed. The runner can send real applications. It skips unexpected questions, redirects, unsupported forms, declarations and challenges.
+- **Limits.** At most 100 reservations per IST day per Chrome profile, additionally limited by dashboard progress. Stops cannot recall an application already sent. Uncertain outcomes stay locked against automatic retry. Clearing extension storage removes this protection. A recognized confirmation page is recorded with a URL reference. It is not an employer-issued unique ID. Check receipts and resolve discrepancies manually.
+
+## Engineering
+
+See [architecture, file map, ranking algorithm and workflow](ARCHITECTURE.md) for the data flow and tradeoffs. See [test results and reproduction steps](PERFORMANCE.md) for measured timings. No source registry guarantees a particular number of eligible jobs, paid offers or applications.
+
+### Troubleshooting
+
+| Symptom | Next check |
+| --- | --- |
+| Window closed | Reopen from the tray. Exit from its menu to stop the scheduler. |
+| Port in use | Close another RoleScout server. The desktop host checks its own service before opening a window. |
+| Empty or incomplete scan | Check source health and clear overly narrow filters. Failed and partial feeds leave older records available for rechecking. |
+| PDF text missing | Export a text-based document or TXT. Optional pdftotext improves extraction. Image-only resumes need OCR elsewhere. Generated PDFs have limited character coverage. |
+| Fewer than 100 applications | Review eligibility, verification, employer form support and actual receipts. Never invent missing confirmations. |
+| Lost access to Google Sheets | Keep the CSV and import it once access returns. Never push a Google token, resume or local database. |

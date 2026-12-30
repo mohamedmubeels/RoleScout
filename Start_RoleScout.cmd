@@ -1,5 +1,10 @@
 @echo off
 cd /d "%~dp0"
+if not exist RoleScout.exe call Build_Windows.cmd
+if exist RoleScout.exe (
+  start "" "%~dp0RoleScout.exe"
+  exit /b 0
+)
 where node >nul 2>nul
 if errorlevel 1 (
   echo Node.js is required. Install the free LTS version from nodejs.org.

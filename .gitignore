@@ -7,3 +7,9 @@ data.json*
 node_modules/
 *backup*.json
 *.zip
+RoleScout.exe
+runtime/
+dist/
+jobs.csv*
+*.tmp
+*.local.json
