@@ -11,6 +11,12 @@ The source directory includes 177 configured boards across Lever, Ashby and Gree
 
 PDF extraction uses pdftotext on PATH when available. The built-in fallback reads basic PDF text commands. Image scans, protected files and complex encodings may require TXT export. Resume parsing is heuristic. Generated PDF layout uses basic Latin characters. The optional local model uses an existing Ollama service.
 
+## Chrome batch runner (experimental, version 2.1)
+
+Load or reload chrome-extension through chrome://extensions in developer mode. The helper requests storage, loopback and jobs.lever.co access. Keep the dashboard open at http://127.0.0.1:8790/ and run a fresh scan. Verify and approve the roles you want. Open the extension, choose Open Lever batch runner, load roles, select jobs and confirm the batch once. The runner opens jobs sequentially and uses your current verified profile. Only authorize sites where automated submission is permitted. The stop control cannot recall an application already sent.
+
+Only approved Lever feed jobs checked within 24 hours with standard URLs and simple POST forms are supported. Questions, unexpected fields, consent controls, challenges and redirects can prevent submission. The local limit is 100 reservations per IST day per Chrome profile, also restricted by remaining dashboard progress. Keep one profile and one batch. Clearing extension storage removes retry protection. A reservation may consume a slot without sending. Unrecognized outcomes stay locked. Verify them with the employer and log receipts manually. Recognized /apply/thanks pages with success text generate a dashboard record based on the URL, not a unique employer-issued receipt. No unattended daily submission is enabled.
+
 ## Development
 
 Run npm test for the offline suite. It uses synthetic data, a temporary HTTP server and simulated form elements. Run node chrome-test.mjs separately on Windows for a local Chrome fixture. Live ATS, Gmail and employer submissions require separate validation.

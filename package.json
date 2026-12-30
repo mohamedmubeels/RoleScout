@@ -1,1 +1,1 @@
-{"name":"rolescout","version":"1.0.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node server.mjs","test":"node --test test.mjs daily.test.mjs integration.test.mjs stress.test.mjs form.test.mjs search.test.mjs"}}
+{"name":"rolescout","version":"1.0.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node server.mjs","test":"node --test batch.test.mjs test.mjs daily.test.mjs integration.test.mjs stress.test.mjs form.test.mjs search.test.mjs"}}
