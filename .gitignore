@@ -13,3 +13,8 @@ dist/
 jobs.csv*
 *.tmp
 *.local.json
+
+gmail-client.json*
+gmail-token.json*
+client_secret*.json
+agenda.local.json*

@@ -4,9 +4,19 @@
 
 Search for internships, research internships, full-time, part-time and contract work. Separate paid, unpaid and unknown compensation. The default rules run locally without an API key. A live scan requires internet access. Use the optional local Ollama integration only if you already have it configured.
 
+## Inbox & schedule · 3.2 preview
+
+- **Exams & events → Refresh updates** checks 11 official pages independently of the job filters. Indian Army officer and Agniveer notices, UPSC, DRDO, TCS, Wipro, Infosys, Microsoft and JPMorgan Chase are included. The status means the page responded and matched an expected format. PDFs may be historical. Verify deadlines, qualifications, fees and the specific hiring benefit on the original site.
+- **Morning search** checks jobs and notices once at or after 8 AM IST while the app runs. Switching it on starts a scan immediately. **Run scan now** also refreshes notices. A date-only listing is a public notice, never a personal booking. Check registration separately.
+- **Inbox & schedule → Add event** records local India time. Edit or cancel locally. Timed entries can be downloaded as calendar files. Leave the Windows tray running for a reminder within 30 minutes. Windows notification settings apply. Starts under an hour apart are flagged, irrespective of duration. No invitation is accepted and no external calendar is changed.
+- **Set up Gmail** needs a Google Cloud project with Gmail API enabled and an OAuth Desktop app client. Configure the Google Auth Platform audience and test users as needed, download the client JSON, select it in the app and choose **Connect Gmail**. Complete Google's consent screen in your browser. Never share this file or upload it to GitHub. ChatGPT's mailbox permission cannot be transferred to this separate app.
+- Gmail read-only permission allows reading the whole mailbox. The app queries up to 50 recent subject matches from 45 days every 15 minutes while running, even if job search is paused. It may miss generic replies. The local parser looks for calendar attachments, unambiguous time zones, cancellations and possible offers or rejections. Check the original thread. New interview updates in the same thread can replace a previous slot. Different threads require reconciliation. **Review** holds uncertain invitations. No automatic mail sending, interview booking or job-status changes.
+- The local data directory holds gmail-client.json, gmail-token.json and agenda.local.json outside job exports. On Windows the refresh token is protected with DPAPI. On other platforms file permissions only are used. Subject, sender, message links, inferred dates and local notes are private local records. **Disconnect** clears the cached mail items, removes the saved token and requests Google revocation. Remove the client JSON manually if retiring this computer. Uninstall retains the data folder.
+- Preview status: live Google consent, Windows token storage, tray reminders, setup and removal still need end-to-end verification. The earlier installer test was blocked by a telemetry safety check.
+
 ## Install on Windows x64
 
-[Download RoleScout Setup for Windows](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.1.0/RoleScout-Setup-x64.exe)
+[Download RoleScout Setup for Windows](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.2.0/RoleScout-Setup-x64.exe)
 
 Open **RoleScout-Setup-x64.exe** once. Setup includes the Node runtime, installs under `%LOCALAPPDATA%\Programs\RoleScout`, creates Desktop and Start menu shortcuts, and launches the dashboard. No administrator rights or ZIP extraction are required. This community build is unsigned. Check the SHA-256 on the release page before opening it. Windows may show an unknown publisher warning.
 
@@ -37,7 +47,7 @@ npm test
 
 Alternatively, double-click **Start_RoleScout.cmd** to compile and start. If compilation is unavailable the script can start the browser version using Node on PATH. For other platforms run `npm start` and open the loopback URL. There is no npm install step.
 
-Run `npm run setup` to build both packages. Setup.cs embeds the ZIP as a managed resource. The setup self-test installs twice to a unique temporary folder, verifies two local shortcuts and the service, then removes known files and checks a separate fixture. This test skips actual Windows account registration. For offline builds set ROLESCOUT_NODE_LICENSE to the local license bundle matching the installed Node version. The package list in payload.mjs also drives uninstallation. build-icon.mjs creates the multi-size compass icon. glass.css and desktop.js style and arrange existing controls without changing application data.
+Run `npm run setup` to build both packages. Setup.cs embeds the ZIP as a managed resource. The build verifies the embedded payload. The separate installer self-test installs twice to a unique temporary folder, verifies two local shortcuts and the service, then removes known files and checks a separate fixture. This test skips actual Windows account registration. For offline builds set ROLESCOUT_NODE_LICENSE to the local license bundle matching the installed Node version. The package list in payload.mjs also drives uninstallation. build-icon.mjs creates the multi-size compass icon. glass.css and desktop.js style and arrange existing controls without changing application data.
 
 Build the portable ZIP with `node package-windows.mjs`. This copies an explicit file list and the installed Windows x64 Node binary, downloads the license for that exact Node version from nodejs/node, runs the packaged self-test and writes `dist/RoleScout-Windows-x64.zip`. Windows tar.exe is required. Build from a clean checkout. Do not distribute an entire working directory.
 

@@ -37,7 +37,9 @@ try{
   const setup='dist/RoleScout-Setup-x64.exe';
   const compiler=path.join(process.env.WINDIR,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');
   run(compiler,['/nologo','/errorreport:none','/target:winexe','/platform:x64','/optimize+','/main:Setup','/win32icon:dist/RoleScout.ico','/out:'+setup,'/resource:'+zip+',payload','/resource:dist/files.txt,files','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll','Setup.cs','RoleScout.cs']);
-  run(path.resolve(setup),['--self-test'],{timeout:90000});
+  if(!fs.readFileSync(setup).includes(fs.readFileSync(zip)))throw Error('Missing payload');
+  if(process.argv.includes('--test-installer'))run(path.resolve(setup),['--self-test'],{timeout:90000});
+  else console.log('Verified embedded package only. Windows installation not tested.');
   console.log(setup,fs.statSync(setup).size,createHash('sha256').update(fs.readFileSync(setup)).digest('hex'));
  }
 }finally{

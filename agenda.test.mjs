@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createAgenda,timeline,mergeMail} from './agenda.mjs';
+const now=Date.parse('2030-02-01T09:30:00Z');
+const invite={kind:'mail',id:'gmail-1',threadId:'abc',title:'Interview',category:'Interview',status:'Scheduled',when:'2030-02-01T15:30:00+05:30',receivedAt:1};
+test('updates replace earlier slots and cancellation ends reminders',()=>{
+ const changed={...invite,id:'gmail-2',when:'2030-02-02T10:00:00Z',receivedAt:2};
+ const rows=mergeMail([invite],[invite,changed]);assert.equal(rows.length,2);
+ assert.equal(rows[0].status,'Superseded');
+ const cancelled=mergeMail(rows,[{...invite,id:'gmail-3',status:'Cancelled',receivedAt:3}]);
+ assert.ok(timeline(cancelled,now).every(x=>x.group==='Archive'));
+ assert.equal(mergeMail([changed],[invite])[0].status,'Scheduled');
+});
+test('India time, conflicts, archived dates, and ambiguous messages',()=>{
+ const dates=timeline([invite,{...invite,when:'2030-02-01T10:20:00Z'}, {...invite,when:'2030-02-01T11:20:00Z'}, {...invite,when:'2029-02-29'}, {...invite,when:'2030-01-01'}, {...invite,when:'2030-02-01',status:'Review'}],now);
+ assert.equal(dates.filter(x=>x.conflict).length,2);
+ assert.equal(dates.filter(x=>x.group==='Review').length,2);
+ assert.equal(dates.filter(x=>x.group==='Past').length,1);
+ assert.equal(dates.find(x=>x.conflict).when,'2030-02-01T10:00:00.000Z');
+});
+test('sync, persist, one reminder, edit, disconnect and cancellation',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rolescout-agenda-'));
+ let connected=true;
+ const service={status:()=>({connected,configured:true}),sync:async()=>[invite],disconnect:async()=>{connected=false}};
+ const app=createAgenda(dir,'',service,async()=>[{id:'official',category:'Exam',when:''}]);
+ await app.handle('refresh');assert.equal((await app.handle('sync')).items.length,2);
+ const row={title:'Call',category:'Interview',when:new Date(Date.now()+900000).toISOString()};
+ const result=await app.handle('save',row);
+ const saved=result.items.find(x=>x.kind==='manual');
+ assert.match(app.reminder(),/Interview/);assert.equal(app.reminder(),'');
+ await app.handle('save',{...saved,title:'New call'});
+ await app.handle('disconnect');
+ assert.equal(fs.readFileSync(path.join(dir,'agenda.local.json'),'utf8').includes('gmail-1'),false);
+ const restored=createAgenda(dir,'',service);
+ const after=await restored.handle('cancel',{id:saved.id});
+ assert.equal(after.items.find(x=>x.title==='New call').group,'Archive');
+ await assert.rejects(restored.handle('save',{...row,when:'2030-03-01T10:00'}));
+ fs.unlinkSync(path.join(dir,'agenda.local.json'));fs.rmdirSync(dir);
+});

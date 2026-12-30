@@ -194,6 +194,15 @@ static class RoleScout {
                     }
                 };
                 timer.Start();
+                var reminders = new System.Windows.Forms.Timer { Interval=60000 };
+                reminders.Tick += (s,e)=> {
+                    if(quitting)return;
+                    try{
+                        string message=Get("api/reminder");
+                        if(message.Length>0)tray.ShowBalloonTip(12000,"RoleScout reminder",message,ToolTipIcon.Info);
+                    }catch(WebException){}
+                };
+                reminders.Start();
                 if (args.Length == 0 || args[0] != "--tray") Open();
                 Application.Run();
                 return 0;

@@ -1,3 +1,4 @@
+import {createAgenda} from './agenda.mjs';
 import {listingKey,trackerCSV} from './tracker.mjs';
 import {classify,defaults,cleanFilters,fits} from './filters.mjs';import {parseResume} from './resume-import.mjs';
 import {progress,record} from './daily.mjs';import {canonicalKey} from './agents.mjs';
@@ -13,6 +14,7 @@ import {buildIndex,ingest,concurrent,evidencePoints,agentNames} from './agents.m
 const ROOT=path.dirname(fileURLToPath(import.meta.url));
 const PORT=Number(process.env.PORT||8790), ORIGIN='http://127.0.0.1:'+PORT;
 const STORE=process.env.ROLESCOUT_STORE||path.join(ROOT,'data.json');
+const agenda=createAgenda(path.dirname(STORE),ORIGIN);
 const initial={enabled:false,lastRun:null,lastAutoDate:null,filters:defaults,profile:safeProfile({}),sources:feeds.map(([company,type,slug])=>({id:randomUUID(),company,type,slug})),jobs:[],logs:[]};
 let state;try{state=JSON.parse(fs.readFileSync(STORE,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;state=initial}
 state.filters ||= defaults;state.sourceHealth ||= {}; state.agentStats ||= {}; if(state.registryVersion!==4){for(const [company,type,slug] of feeds)if(!state.sources.some(x=>x.type===type&&x.slug.toLowerCase()===slug.toLowerCase()))state.sources.push({id:randomUUID(),company,type,slug});state.registryVersion=4}
@@ -48,7 +50,7 @@ function normalize(s,raw){let data=s.type==='lever'?raw:raw.jobs;if(!Array.isArr
  if(s.type==='lever')description+=' '+(x.lists||[]).map(z=>clean(z.text+' '+z.content)).join(' ')+' '+clean(x.additionalPlain);
  return [{key:s.type+':'+s.slug+':'+(x.id||url),company:s.company,title,url,description:description.slice(0,18000),location:clean(x.location?.name||x.location||x.categories?.location||''),employment:clean(x.employmentType||x.categories?.commitment||''),remote:x.isRemote===true,deadline:String(x.validThrough||x.deadline||'').match(/^\d{4}-\d{2}-\d{2}/)?.[0]||'',sourceType:s.type,sourceId:s.id,checked:new Date().toISOString()}]
  }catch{return []}})}
-async function scan(){if(running)return;running=true;stop=false;let added=0,success=0,failed=0;const index=buildIndex(state.jobs);const totals={seen:0,added:0,updated:0,duplicates:0,irrelevant:0,blocked:0,review:0};log('Discovery agent: scan started (max 3 parallel feeds)');try{
+async function scan(){if(running)return;if(process.env.ROLESCOUT_TEST!=='1')void agenda.check().catch(()=>{});running=true;stop=false;let added=0,success=0,failed=0;const index=buildIndex(state.jobs);const totals={seen:0,added:0,updated:0,duplicates:0,irrelevant:0,blocked:0,review:0};log('Discovery agent: scan started (max 3 parallel feeds)');try{
 await concurrent([...state.sources],3,async s=>{await new Promise(resolve=>setTimeout(resolve,850));if(stop)return;const controller=new AbortController();controllers.add(controller);const timeout=setTimeout(()=>controller.abort(),s.type==='lever'?65000:18000);try{
 let raw,complete=true; if(s.type==='lever'){raw=[];const limit=100;for(let page=0;page<20;page++){let response;try{response=await fetch(endpoint(s)+'&skip='+page*limit+'&limit='+limit,{signal:controller.signal,headers:{Accept:'application/json'},redirect:'error'});if(!response.ok)throw Error('HTTP '+response.status);const batch=await response.json();if(!Array.isArray(batch))throw Error('Invalid feed payload');raw.push(...batch);if(batch.length<limit)break;if(page===19)complete=false}catch(error){if(!raw.length)throw error;complete=false;break}}}else{const response=await fetch(endpoint(s),{signal:controller.signal,headers:{Accept:'application/json'},redirect:'error'});if(!response.ok)throw Error('HTTP '+response.status);raw=await response.json()}
 const rows=normalize(s,raw);if(stop)return;const listed=(s.type==='lever'?raw:raw.jobs).filter(x=>x?.isListed!==false).length;if(rows.length!==listed)complete=false;const stats=ingest(state.jobs,index,rows,screen);for(const k of Object.keys(totals))totals[k]+=stats[k];added+=stats.added;success++;const keys=new Set(rows.map(x=>x.key));if(complete){for(const j of state.jobs)if(j.sourceId===s.id&&!keys.has(j.key)){j.closed=true;j.verified=false}}state.sourceHealth[s.id]={status:complete?'Reachable':'Partial',at:new Date().toISOString(),postings:rows.length,added:stats.added};log(s.company+': '+rows.length+' public postings / '+stats.added+' new listing(s)'+(complete?'':' (partial scan)'))
@@ -56,7 +58,7 @@ const rows=normalize(s,raw);if(stop)return;const listed=(s.type==='lever'?raw:ra
 }finally{running=false;state.agentStats=totals;state.lastRun={at:new Date().toISOString(),added,success,failed,stopped:stop,totals};log('Pipeline '+(stop?'stopped':'finished')+': '+totals.seen+' normalized, '+added+' new, '+success+' feeds reachable, '+failed+' failed');}}
 function dateIST(){return new Date(Date.now()+19800000).toISOString().slice(0,10)}
 function timeIST(){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}
-function tick(){if(state.enabled&&!running&&timeIST()>='08:00'&&state.lastAutoDate!==dateIST()){state.lastAutoDate=dateIST();persist();void scan()}}
+function tick(){agenda.tick();if(state.enabled&&!running&&timeIST()>='08:00'&&state.lastAutoDate!==dateIST()){state.lastAutoDate=dateIST();persist();void scan()}}
 // Cache only derived fields. Profile edits, a new IST day or changed inputs invalidate them.
 const views=new WeakMap();
 function view(j,today){
@@ -77,11 +79,21 @@ function safeProfile(p){let out={};for(const k of ['name','email','phone','locat
 function packet(j){if(!state.profile.verified)throw Error('Review and confirm your master profile first.');const p=state.profile,r=screen(j),projects=p.projects.split('\n').filter(Boolean).map((text,i)=>({text,i,score:r.matches.filter(k=>text.toLowerCase().includes(k.toLowerCase())).length})).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.text);return {name:p.name,email:p.email,phone:p.phone,location:p.location,github:p.github,linkedin:p.linkedin,degree:p.degree,college:p.college,graduation:p.graduation,skills:p.skills,projects,summary:'Interested in '+j.title+'.',subject:'Application for '+j.title,body:'Hello '+j.company+' hiring team,\n\nI am '+p.name+'. I am interested in your '+j.title+' opportunity. '+(r.matches.length?'My profile includes '+r.matches.join(', ')+'. ':'')+'My projects include '+(projects[0]||'work documented in my resume')+'.\n\nI would welcome the opportunity to discuss my fit. Thank you for your consideration.\n\nRegards,\n'+p.name,url:j.url,recipient:j.recipient||'',approved:j.status==='Approved'&&j.verified&&!j.closed&&!j.receipt&&fits(j,state.filters)&&r.gate!=='Screen out'};}
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 async function body(req){let str='';for await(const chunk of req){str+=chunk;if(str.length>1000000)throw Error('Request too large')}return JSON.parse(str||'{}')}
-const files={'/glass.css':'glass.css','/':'index.html','/app.js':'app.js','/style.css':'style.css'};
+const files={'/agenda-ui.js':'agenda-ui.js','/agenda.css':'agenda.css','/glass.css':'glass.css','/':'index.html','/app.js':'app.js','/style.css':'style.css'};
 const server=http.createServer(async(req,res)=>{try{
  if(req.headers.host!=='127.0.0.1:'+PORT&&req.headers.host!=='localhost:'+PORT){return send(res,403,{error:'Local access only'})}
  const u=new URL(req.url,ORIGIN);if(req.method==='GET'&&u.pathname==='/api/health'){
   res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end(process.env.ROLESCOUT_DESKTOP||'RoleScout')
+ }
+
+ if(req.method==='GET'&&u.pathname==='/oauth/gmail/callback'){
+  let message='Gmail connected. Return to RoleScout and open Inbox & schedule.';
+  try{await agenda.callback(u)}catch{message='Gmail connection failed. Return to RoleScout and start a new connection.'}
+  res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});return res.end(message)
+ }
+ if(req.method==='GET'&&u.pathname==='/api/agenda')return send(res,200,await agenda.handle('state'));
+ if(req.method==='GET'&&u.pathname==='/api/reminder'&&process.env.ROLESCOUT_DESKTOP&&!req.headers.origin&&!req.headers['sec-fetch-site']){
+  res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end(agenda.reminder())
  }
  if(req.method==='GET'&&u.pathname==='/api/jobs.csv'){
   res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename=RoleScout-jobs.csv','Cache-Control':'no-store'});
@@ -90,8 +102,8 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='GET'&&u.pathname==='/desktop.js'){
   res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(path.join(ROOT,'desktop.js')))
  }
- if(req.method==='GET'&&Object.hasOwn(files,u.pathname)){const f=files[u.pathname];res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'Cache-Control':'no-store'});let content=fs.readFileSync(path.join(ROOT,f==='glass.css'?'':'public',f),'utf8');
- if(f==='index.html')content=content.replace('</head>','<link rel="stylesheet" href="/glass.css"><script defer src="/desktop.js"></script></head>');
+ if(req.method==='GET'&&Object.hasOwn(files,u.pathname)){const f=files[u.pathname];res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'Cache-Control':'no-store'});let content=fs.readFileSync(path.join(ROOT,['agenda-ui.js','agenda.css','glass.css'].includes(f)?'':'public',f),'utf8');
+ if(f==='index.html')content=content.replace('</head>','<link rel="stylesheet" href="/glass.css"><script defer src="/desktop.js"></script><link rel="stylesheet" href="/agenda.css"><script defer src="/agenda-ui.js"></script></head>');
  return res.end(content)}
  if(req.method==='GET'&&u.pathname==='/api/export'){res.writeHead(200,{'Content-Type':'application/json','Content-Disposition':'attachment; filename=rolescout-backup.json','Cache-Control':'no-store'});return res.end(JSON.stringify(state,null,2))}
  if(req.method==='GET'&&u.pathname==='/api/state')return send(res,200,publicState(u.searchParams));
@@ -102,6 +114,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.headers.origin!==ORIGIN&&req.headers.origin!=='http://localhost:'+PORT)return send(res,403,{error:'Origin rejected'});
  if(u.pathname!=='/api/resume-import'&&!String(req.headers['content-type']).startsWith('application/json'))return send(res,415,{error:'JSON required'});
  if(u.pathname==='/api/resume-import'){const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>4194304)throw Error('Maximum 4 MB');chunks.push(c)}return send(res,200,parseResume(u.searchParams.get('name')||'',Buffer.concat(chunks)))}const b=await body(req);
+ if(u.pathname.startsWith('/api/agenda/'))return send(res,200,await agenda.handle(u.pathname.slice(12),b));
  switch(u.pathname){
  case '/api/toggle':state.enabled=Boolean(b.enabled);persist();if(state.enabled&&!running){state.lastAutoDate=dateIST();persist();void scan()}else if(!state.enabled&&running){stop=true;for(const c of controllers)c.abort()}break;
  case '/api/filters':state.filters=cleanFilters(b);persist();if(b.run&&!running)void scan();break;
