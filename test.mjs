@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+process.env.ROLESCOUT_TEST='1';const {screen,normalize,endpoint,urlSafe}=await import('./server.mjs');
+const base={title:'Machine Learning Intern',location:'India',description:'Paid internship mentoring college students. Python and Git.',sourceType:'ashby'};
+test('paid internship is not automatically verified',()=>{const x=screen(base,{skills:'Python, Git'});assert.equal(x.internship,true);assert.equal(x.gate,'Needs review');assert.deepEqual(x.matches,['Python','Git'])});
+test('reject fee',()=>assert.equal(screen({...base,description:'Application fee ₹295'}).gate,'Screen out'));
+test('reject year restriction',()=>assert.equal(screen({...base,description:'Graduating in 2028 only'},{graduation:'2029'}).gate,'Screen out'));
+test('retain unpaid for optional selection',()=>assert.equal(screen({...base,description:'Unpaid internship'}).gate,'Needs review'));
+test('explicit no fee does not trigger fee',()=>assert.equal(screen({...base,description:'Paid internship, no application fee.'}).fee,false));
+test('non-intern role excluded',()=>assert.equal(screen({...base,title:'Senior Software Engineer'}).internship,false));
+test('normalize Lever',()=>{const r=normalize({type:'lever',slug:'abc',company:'ABC',id:'1'},[{id:'2',text:'Software Engineer Intern',hostedUrl:'https://jobs.lever.co/abc/2',categories:{location:'India'},descriptionPlain:'Test'}]);assert.equal(r[0].location,'India');assert.equal(r[0].sourceType,'lever')});
+test('normalize Ashby public only',()=>{const r=normalize({type:'ashby',slug:'abc',company:'ABC',id:'1'},{jobs:[{id:'1',title:'AI Intern',applyUrl:'https://jobs.ashbyhq.com/abc/1',isListed:false},{id:'2',title:'AI Intern',applyUrl:'https://jobs.ashbyhq.com/abc/2',location:'Remote',isListed:true}]});assert.equal(r.length,1)});
+test('normalize Greenhouse',()=>{const r=normalize({type:'greenhouse',slug:'abc',company:'ABC',id:'1'},{jobs:[{id:2,title:'Intern',location:{name:'India'},absolute_url:'https://job-boards.greenhouse.io/abc/jobs/2',content:'<p>Paid internship</p>'}]});assert.match(r[0].description,/Paid internship/)});
+test('safe URLs and fixed endpoint',()=>{assert.throws(()=>urlSafe('javascript:alert(1)'));assert.equal(endpoint({type:'ashby',slug:'abc'}),'https://api.ashbyhq.com/posting-api/job-board/abc?includeCompensation=true')});

@@ -1,0 +1,9 @@
+data.json*
+*.pdf
+*.docx
+*.txt
+*.log
+.env*
+node_modules/
+*backup*.json
+*.zip
