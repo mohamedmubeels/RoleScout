@@ -1,2 +1,18 @@
-{"manifest_version":3,"name":"RoleScout Form Helper","version":"2.0.0","description":"Fill approved contact fields and resume; submit only after explicit review.","permissions":["activeTab","scripting"],"action":{"default_popup":"popup.html"}}
-
+{
+  "manifest_version": 3,
+  "name": "RoleScout Form Helper",
+  "version": "2.1.0",
+  "description": "Fill individual applications or run a reviewed Lever batch from the local RoleScout dashboard.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://jobs.lever.co/*"
+  ]
+}

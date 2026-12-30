@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>RoleScout | Lever batch</title>
+<link rel="stylesheet" href="popup.css">
+<body style="width:min(760px,90%);margin:5vh auto">
+<h1>RoleScout - Lever batch</h1>
+<p>Keep <a href="http://127.0.0.1:8790/" target="_blank" style="color:#5fddbb">your dashboard</a> open. Load verified, approved Lever roles matching your filters. Only include employers that permit automation. This sends contact details and a tailored PDF to each selected employer.</p>
+<button id="load">Load approved roles</button>
+<p id="status" role="status"></p>
+<label><input type="checkbox" id="all"> Select all listed jobs</label>
+<section id="jobs" style="max-height:40vh;overflow:auto"></section>
+<button disabled id="run">Submit selected applications automatically</button>
+<button disabled id="stop">Stop before next submission</button>
+<p>Up to 100 attempts per IST day in this Chrome profile. Keep this tab open. Unknown outcomes stay locked against retry. Check employer confirmations before manually updating the dashboard.</p>
+<ol id="log"></ol>
+<script src="batch.js"></script></body></html>
