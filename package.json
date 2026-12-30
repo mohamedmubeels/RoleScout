@@ -1,6 +1,6 @@
 {
   "name": "rolescout",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,6 +10,7 @@
     "start": "node server.mjs",
     "test": "node --test batch.test.mjs test.mjs daily.test.mjs integration.test.mjs stress.test.mjs form.test.mjs search.test.mjs desktop.test.mjs",
     "live": "node live-check.mjs",
+    "setup": "node package-windows.mjs --setup",
     "build": "Build_Windows.cmd"
   }
 }

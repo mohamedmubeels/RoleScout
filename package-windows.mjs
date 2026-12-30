@@ -9,13 +9,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 process.chdir(root);
 if(process.platform!=='win32'||process.arch!=='x64'||Number(process.versions.node.split('.')[0])<22)
  throw Error('Use Node.js 22+ x64 on Windows');
-const files=[
- 'RoleScout.exe','README.md','ARCHITECTURE.md','PERFORMANCE.md','Setup_Chrome_Helper.cmd',
- 'server.mjs','tracker.mjs','agents.mjs','daily.mjs','filters.mjs','resume-import.mjs',
- 'resume-pdf.mjs','source-registry.mjs','local-ai.mjs','desktop.js','package.json',
- 'public/app.js','public/style.css','public/index.html',
- ...['manifest.json','popup.js','popup.css','popup.html','form-core.js','batch.js','batch.html'].map(f=>'chrome-extension/'+f)
-];
+import {files} from './payload.mjs';
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'rolescout-pack-'));
 const stage=path.join(temp,'RoleScout');
 const zip=path.join(root,'dist','RoleScout-Windows-x64.zip');
@@ -29,15 +23,23 @@ try{
  }
  fs.mkdirSync(path.join(stage,'runtime'));
  fs.copyFileSync(process.execPath,path.join(stage,'runtime','node.exe'));
- const response=await fetch('https://raw.githubusercontent.com/nodejs/node/'+process.version+'/LICENSE',{signal:AbortSignal.timeout(30000)});
- const license=await response.text();
- if(!response.ok||!license.startsWith('Node.js is licensed')||license.length<50000)throw Error('Cannot verify Node license bundle');
+ const local=process.env.ROLESCOUT_NODE_LICENSE;
+ const response=local?null:await fetch('https://raw.githubusercontent.com/nodejs/node/'+process.version+'/LICENSE',{signal:AbortSignal.timeout(30000)});
+ const license=local?fs.readFileSync(local,"utf8"):await response.text();
+ if((response&&!response.ok)||!license.startsWith('Node.js is licensed')||license.length<50000)throw Error('Cannot verify Node license bundle');
  fs.writeFileSync(path.join(stage,'runtime','LICENSE'),license);
  run(path.join(stage,'RoleScout.exe'),['--self-test'],{cwd:stage,timeout:45000});
  fs.mkdirSync(path.dirname(zip),{recursive:true});
  run('tar.exe',['-a','-cf',zip,'-C',temp,'RoleScout']);
  const digest=createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
  console.log(zip,fs.statSync(zip).size,'bytes',digest);
+ if(process.argv.includes('--setup')){
+  const setup='dist/RoleScout-Setup-x64.exe';
+  const compiler=path.join(process.env.WINDIR,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');
+  run(compiler,['/nologo','/errorreport:none','/target:winexe','/platform:x64','/optimize+','/main:Setup','/win32icon:dist/RoleScout.ico','/out:'+setup,'/resource:'+zip+',payload','/resource:dist/files.txt,files','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll','Setup.cs','RoleScout.cs']);
+  run(path.resolve(setup),['--self-test'],{timeout:90000});
+  console.log(setup,fs.statSync(setup).size,createHash('sha256').update(fs.readFileSync(setup)).digest('hex'));
+ }
 }finally{
  // Only the files created by this build in a fresh staging folder.
  for(const f of files.concat(['runtime/node.exe','runtime/LICENSE'])){

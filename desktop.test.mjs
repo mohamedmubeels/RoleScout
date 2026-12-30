@@ -38,6 +38,8 @@ test('dashboard, private store, import replay and CSV endpoint',async()=>{
  const origin='http://127.0.0.1:18792';
  try{
   assert.match(await (await fetch(origin)).text(),/desktop.js/);
+  assert.match(await (await fetch(origin)).text(),/glass\.css/);
+  assert.match(await (await fetch(origin+'/glass.css')).text(),/prefers-reduced-motion/);
   const jobs=[job,{...job,title:'Research Intern'},job];
   for(let i=0;i<2;i++){
     const response=await fetch(origin+'/api/import',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({jobs})});

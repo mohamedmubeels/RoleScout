@@ -63,7 +63,7 @@ static class RoleScout {
         var exe = Path.Combine(root, "runtime", "node.exe");
         if (!File.Exists(exe)) {
             exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe");
-            if (!File.Exists(exe)) throw new Exception("Extract the entire portable ZIP or install Node.js 22+.");
+            if (!File.Exists(exe)) throw new Exception("Run RoleScout Setup again to restore the bundled runtime.");
         }
         string token = Guid.NewGuid().ToString("N");
         var si = new ProcessStartInfo(exe, "server.mjs");
@@ -98,8 +98,65 @@ static class RoleScout {
         } catch (InvalidOperationException) {}
         service.Dispose();
     }
+    public static void RemoveFiles(string dir) {
+        if (!File.Exists(Path.Combine(dir,".rolescout-install")) ||
+            (File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0) throw new IOException("Unknown installation folder.");
+        using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("files"))
+        using(var reader=new StreamReader(stream)){
+            string file;
+            while((file=reader.ReadLine())!=null){
+                var target=Path.Combine(dir,file);
+                var parent=Path.GetDirectoryName(target);
+                if(Directory.Exists(parent)&&(File.GetAttributes(parent)&FileAttributes.ReparsePoint)!=0)
+                    throw new IOException("Unexpected link: "+parent);
+                File.Delete(target);
+            }
+        }
+        foreach(string name in new[]{"public","runtime","chrome-extension"}){
+            string sub=Path.Combine(dir,name);
+            if(Directory.Exists(sub)&&Directory.GetFileSystemEntries(sub).Length==0)Directory.Delete(sub);
+        }
+        File.Delete(Path.Combine(dir,"Uninstall.exe"));
+        File.Delete(Path.Combine(dir,".rolescout-install"));
+        if(Directory.GetFileSystemEntries(dir).Length==0)Directory.Delete(dir);
+    }
+    static int Uninstall(bool worker){
+        try{
+            var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","RoleScout");
+            var target=Path.Combine(dir,"RoleScout.exe");
+            if(!worker){
+                if(MessageBox.Show("Remove RoleScout and its shortcuts? Your profile and jobs will be kept.","RoleScout",MessageBoxButtons.YesNo)!=DialogResult.Yes)return 0;
+                string copy=Path.Combine(Path.GetTempPath(),"RoleScout-remove-"+Guid.NewGuid().ToString("N")+".exe");
+                File.Copy(Application.ExecutablePath,copy);
+                Process.Start(copy,"--finish-remove");
+                return 0;
+            }
+            System.Threading.Thread.Sleep(800);
+            bool first;
+            using(var guard=new Mutex(true,@"Local\RoleScoutSetup",out first)){
+                Mutex running;
+                if(!first || Mutex.TryOpenExisting(@"Local\RoleScoutHost",out running))
+                    throw new Exception("Exit RoleScout and setup before uninstalling.");
+                const string key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\RoleScout";
+                if((string)Registry.GetValue(@"HKEY_CURRENT_USER\"+key,"InstallLocation",null)!=dir)throw new Exception("Installation not registered.");
+                RemoveFiles(dir);
+                dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                foreach(var folder in new[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.Programs}){
+                    var path=Path.Combine(Environment.GetFolderPath(folder),"RoleScout.lnk");
+                    if(File.Exists(path)&&String.Equals((string)shell.CreateShortcut(path).TargetPath,target,StringComparison.OrdinalIgnoreCase))File.Delete(path);
+                }
+                using(var k=Registry.CurrentUser.OpenSubKey(StartupKey,true)){
+                    if(k!=null&&(string)k.GetValue("RoleScout")=="\""+target+"\" --tray")k.DeleteValue("RoleScout");
+                }
+                Registry.CurrentUser.DeleteSubKey(key,false);
+            }
+            return 0;
+        }catch(Exception ex){MessageBox.Show(ex.Message,"Remove RoleScout");return 1;}
+    }
+
     [STAThread]
     static int Main(string[] args) {
+        if(args.Length==1&&(args[0]=="--uninstall"||args[0]=="--finish-remove"))return Uninstall(args[0]=="--finish-remove");
         bool test = args.Length == 1 && args[0] == "--self-test";
         if (test) {
             data = Path.Combine(Path.GetTempPath(),"RoleScout-test-" + Guid.NewGuid().ToString("N"));
@@ -108,7 +165,7 @@ static class RoleScout {
         bool first;
         using (var mutex = new Mutex(true, "Local\\RoleScoutHost" + (test?"Test":""), out first)) {
             if (!first) {
-                if (!test) MessageBox.Show("RoleScout is already running. Double-click its tray icon to reopen it.");
+                if (!test) { try { if (Get("api/health").Length == 32) { Open(); return 0; } } catch (Exception) {} MessageBox.Show("RoleScout is starting. Try the tray icon shortly."); }
                 return 2;
             }
             try {
@@ -126,7 +183,7 @@ static class RoleScout {
                 menu.Items.Add("Chrome helper folder", null, (s,e)=>Process.Start(Path.Combine(root,"chrome-extension")));
                 menu.Items.Add(StartupOption());
                 menu.Items.Add("Exit RoleScout", null, (s,e)=>Application.Exit());
-                tray = new NotifyIcon { Icon=SystemIcons.Application, Text="RoleScout | Job search", ContextMenuStrip=menu, Visible=true };
+                tray = new NotifyIcon { Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text="RoleScout | Job search", ContextMenuStrip=menu, Visible=true };
                 tray.DoubleClick += (s,e)=>Open();
                 var timer = new System.Windows.Forms.Timer { Interval=2500 };
                 timer.Tick += (s,e)=> {

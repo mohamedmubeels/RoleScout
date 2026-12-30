@@ -4,7 +4,17 @@
 
 Search for internships, research internships, full-time, part-time and contract work. Separate paid, unpaid and unknown compensation. The default rules run locally without an API key. A live scan requires internet access. Use the optional local Ollama integration only if you already have it configured.
 
-## Start on Windows x64
+## Install on Windows x64
+
+[Download RoleScout Setup for Windows](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.1.0/RoleScout-Setup-x64.exe)
+
+Open **RoleScout-Setup-x64.exe** once. Setup includes the Node runtime, installs under `%LOCALAPPDATA%\Programs\RoleScout`, creates Desktop and Start menu shortcuts, and launches the dashboard. No administrator rights or ZIP extraction are required. This community build is unsigned. Check the SHA-256 on the release page before opening it. Windows may show an unknown publisher warning.
+
+Exit the old tray app before upgrading. To remove the installed version, exit the tray app and choose **Settings → Apps → Installed apps → RoleScout → Uninstall**. The separate profile and tracker in `%LOCALAPPDATA%\RoleScout` stay on disk. The Chrome helper is optional. Reload it from the installed folder if switching from the portable build.
+
+The light dashboard puts the schedule and current counts first. Use **Show matches** to filter saved results or **Run scan now** for fresh listings. The schedule switch controls the morning search. **Start at sign-in** is a separate option in the tray menu.
+
+## Portable alternative and first use
 
 1. Extract the **entire** portable ZIP to a folder you control. Keep the runtime and application files together. Double-click **RoleScout.exe**. The portable build includes Node.js and its license. The executable is unsigned.
 2. The tray icon opens a dedicated Chrome window, with Edge or your default browser as fallback. The address is [127.0.0.1:8790](http://127.0.0.1:8790/). Double-click the tray icon to reopen it. Right-click for the data folder, extension folder or **Exit RoleScout**.
@@ -26,6 +36,8 @@ npm test
 ```
 
 Alternatively, double-click **Start_RoleScout.cmd** to compile and start. If compilation is unavailable the script can start the browser version using Node on PATH. For other platforms run `npm start` and open the loopback URL. There is no npm install step.
+
+Run `npm run setup` to build both packages. Setup.cs embeds the ZIP as a managed resource. The setup self-test installs twice to a unique temporary folder, verifies two local shortcuts and the service, then removes known files and checks a separate fixture. This test skips actual Windows account registration. For offline builds set ROLESCOUT_NODE_LICENSE to the local license bundle matching the installed Node version. The package list in payload.mjs also drives uninstallation. build-icon.mjs creates the multi-size compass icon. glass.css and desktop.js style and arrange existing controls without changing application data.
 
 Build the portable ZIP with `node package-windows.mjs`. This copies an explicit file list and the installed Windows x64 Node binary, downloads the license for that exact Node version from nodejs/node, runs the packaged self-test and writes `dist/RoleScout-Windows-x64.zip`. Windows tar.exe is required. Build from a clean checkout. Do not distribute an entire working directory.
 
