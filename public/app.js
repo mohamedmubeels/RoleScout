@@ -58,13 +58,13 @@ $('preferences').onsubmit=ev=>{ev.preventDefault();applySearch()};
 $('preferences').onreset=()=>setTimeout(()=>applySearch(),0);
 $('resume').onchange=async ev=>{
  const file=ev.target.files[0];if(!file)return;
- const note=$('resume-note');note.textContent='Reading resume…';
+ const note=$('resume-note');note.textContent='Reading '+file.name+' locally…';ev.target.disabled=true;$('profile-form').querySelector('button').disabled=true;
  try{
  if(file.size>4194304)throw Error('Choose a file up to 4 MB.');
  const r=await fetch('/api/resume-import?name='+encodeURIComponent(file.name),{method:'POST',body:file});
  const parsed=await r.json();if(!r.ok)throw Error(parsed.error);
- const form=$('profile-form');form.reset();
- for(const [k,v] of Object.entries(parsed))form.elements[k].value=v;
- form.elements.verified.checked=false;note.textContent='Review the imported text and complete missing fields, then save your profile.'
- }catch(err){note.textContent=err.message}finally{ev.target.value=''}
+ const form=$('profile-form');
+ for(const [k,v] of Object.entries(parsed))if(v&&form.elements.namedItem(k))form.elements.namedItem(k).value=v;
+ form.elements.verified.checked=false;note.textContent='Imported '+file.name+'. Check all fields, including any previous values retained, then save.'
+ }catch(err){note.textContent=err.message}finally{ev.target.disabled=false;ev.target.value='';$('profile-form').querySelector('button').disabled=false}
 };
