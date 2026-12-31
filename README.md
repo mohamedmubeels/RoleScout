@@ -1,16 +1,20 @@
 # RoleScout Desktop
 
-[![Download RoleScout for Windows x64](https://img.shields.io/badge/Download_for_Windows_x64-3.2.0-1555ce?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.2.0/RoleScout-Setup-x64.exe)
+[![Download RoleScout for Windows x64](https://img.shields.io/badge/Download_for_Windows_x64-3.3.0-1555ce?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.3.0/RoleScout-Setup-x64.exe)
 
-**[Download installer (.exe)](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.2.0/RoleScout-Setup-x64.exe)** · [Open RoleScout online](https://mohamedmubeels.github.io/RoleScout/) · [Release notes and checksum](https://github.com/mohamedmubeels/RoleScout/releases/tag/v3.2.0)
+**[Download installer (.exe)](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.3.0/RoleScout-Setup-x64.exe)** · [Open RoleScout online](https://mohamedmubeels.github.io/RoleScout/) · [Release notes and checksum](https://github.com/mohamedmubeels/RoleScout/releases/tag/v3.3.0)
 
-Windows x64 · 33 MB · Unsigned prerelease. Search public boards and track applications in your browser. The web tracker is local to this browser. Gmail, resume tools and scheduled scans require the Windows app.
+Windows x64 · 34 MB · Unsigned prerelease. Search public boards and track applications in your browser. The web tracker is local to this browser. Gmail, tailored PDFs and scheduled scans require the Windows app.
 
 **A local Windows application for finding internships and jobs, checking eligibility and preparing applications.** It combines 179 configured public employer boards and 20 links for manual research with a review queue, tailored PDFs and an application tracker.
 
 Search for internships, research internships, full-time, part-time and contract work. Separate paid, unpaid and unknown compensation. The default rules run locally without an API key. A live scan requires internet access. Use the optional local Ollama integration only if you already have it configured.
 
-## Inbox & schedule · 3.2 preview
+## Resume import in 3.3
+
+Open **Upload resume & edit profile** online or **Master profile** on Windows. Choose a text-based PDF, DOCX or TXT up to 4 MB. The file stays on your computer. Review suggested fields and any previous values before saving. The profile stores extracted details, not the original file. Browser and desktop profiles are separate. PDFs are read up to ten pages using the bundled Mozilla PDF.js 4.10.38 distribution ([license](docs/PDFJS-LICENSE)). For image-only scans use OCR or paste text on the website. The web version needs a connection to load its scripts.
+
+## Inbox & schedule · 3.3 preview
 
 - **Exams & events → Refresh updates** checks 11 official pages independently of the job filters. Indian Army officer and Agniveer notices, UPSC, DRDO, TCS, Wipro, Infosys, Microsoft and JPMorgan Chase are included. The status means the page responded and matched an expected format. PDFs may be historical. Verify deadlines, qualifications, fees and the specific hiring benefit on the original site.
 - **Morning search** checks jobs and notices once at or after 8 AM IST while the app runs. Switching it on starts a scan immediately. **Run scan now** also refreshes notices. A date-only listing is a public notice, never a personal booking. Check registration separately.
@@ -22,7 +26,7 @@ Search for internships, research internships, full-time, part-time and contract 
 
 ## Install on Windows x64
 
-[Download RoleScout Setup for Windows](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.2.0/RoleScout-Setup-x64.exe)
+[Download RoleScout Setup for Windows](https://github.com/mohamedmubeels/RoleScout/releases/download/v3.3.0/RoleScout-Setup-x64.exe)
 
 Open **RoleScout-Setup-x64.exe** once. Setup includes the Node runtime, installs under `%LOCALAPPDATA%\Programs\RoleScout`, creates Desktop and Start menu shortcuts, and launches the dashboard. No administrator rights or ZIP extraction are required. This community build is unsigned. Check the SHA-256 on the release page before opening it. Windows may show an unknown publisher warning.
 

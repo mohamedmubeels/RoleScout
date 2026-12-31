@@ -112,7 +112,7 @@ static class RoleScout {
                 File.Delete(target);
             }
         }
-        foreach(string name in new[]{"public","runtime","chrome-extension"}){
+        foreach(string name in new[]{"public","runtime","chrome-extension","docs"}){
             string sub=Path.Combine(dir,name);
             if(Directory.Exists(sub)&&Directory.GetFileSystemEntries(sub).Length==0)Directory.Delete(sub);
         }

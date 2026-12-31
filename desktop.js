@@ -56,7 +56,7 @@
    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',paths[i]);svg.append(p);return svg;
  }
- q('.brand small').textContent='Job search';
+ q('.brand small').textContent='Desktop 3.3.0';
  q('.logo').replaceChildren(icon(6));
  q('.top .eyebrow').textContent=new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Kolkata'}).format(new Date());
  const hero=q('.hero');

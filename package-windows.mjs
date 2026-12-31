@@ -48,7 +48,7 @@ try{
   const target=path.join(stage,f);
   if(fs.existsSync(target))fs.unlinkSync(target);
  }
- for(const folder of ['runtime','public','chrome-extension','']){
+ for(const folder of ['runtime','public','chrome-extension','docs','']){
   const target=path.join(stage,folder);
   if(fs.existsSync(target))fs.rmdirSync(target);
  }

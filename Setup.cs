@@ -8,7 +8,7 @@ using System.Reflection;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("RoleScout Setup")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
 [assembly: AssemblyProduct("RoleScout")]
 
 static class Setup {
@@ -77,7 +77,7 @@ static class Setup {
                     entry.ExtractToFile(path);
                 }
             }
-            File.WriteAllText(Path.Combine(stage,".rolescout-install"),"3.2.0");
+            File.WriteAllText(Path.Combine(stage,".rolescout-install"),"3.3.0");
             File.Copy(Path.Combine(stage,"RoleScout.exe"),Path.Combine(stage,"Uninstall.exe"));
             if(upgrade)Directory.Move(root,old);
             try{
@@ -85,7 +85,7 @@ static class Setup {
                 foreach(var path in links)Shortcut(path,false);
                 if(!test)using(var k=Registry.CurrentUser.CreateSubKey(key)){
                     k.SetValue("DisplayName","RoleScout");
-                    k.SetValue("DisplayVersion","3.2.0");
+                    k.SetValue("DisplayVersion","3.3.0");
                     k.SetValue("Publisher","RoleScout contributors");
                     k.SetValue("DisplayIcon",app);
                     k.SetValue("InstallLocation",root);
